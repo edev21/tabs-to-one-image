@@ -1,0 +1,77 @@
+:root {
+  color-scheme: light dark;
+  --text: light-dark(#1d2327, #e8ebed);
+  --muted: light-dark(#5c666d, #a2abb1);
+  --surface: light-dark(#ffffff, #1d2123);
+  --line: light-dark(#d5dadd, #3d4549);
+  --accent: light-dark(#0b6e5f, #4cc3ad);
+  --on-accent: light-dark(#ffffff, #08221d);
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font: 16px/1.5 "Segoe UI", system-ui, sans-serif;
+  color: var(--text);
+  background: var(--surface);
+}
+
+main { max-width: 880px; margin: 0 auto; padding: 48px 24px; }
+
+h1 { margin: 0; font-size: 28px; font-weight: 600; line-height: 1.2; text-wrap: balance; }
+p { max-width: 65ch; margin: 8px 0 0; color: var(--muted); }
+p:empty { display: none; }
+a { color: var(--accent); }
+b { color: var(--text); font-weight: 600; }
+
+#thumbs {
+  display: grid;
+  grid-template-columns: repeat(var(--images-per-row), 1fr);
+  gap: 8px;
+  margin: 24px 0 16px;
+}
+#thumbs:empty { display: none; }
+
+#thumbs button {
+  aspect-ratio: 1;
+  min-width: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 2px solid var(--accent);
+  border-radius: 6px;
+  background: #fff;
+  cursor: pointer;
+}
+#thumbs button[aria-pressed="false"] { border: 2px dashed var(--line); }
+#thumbs button[aria-pressed="false"] img { opacity: 0.25; }
+#thumbs img { display: block; width: 100%; height: 100%; object-fit: contain; }
+
+#save {
+  margin-top: 8px;
+  padding: 12px 32px;
+  border: 0;
+  border-radius: 6px;
+  font: inherit;
+  font-weight: 600;
+  color: var(--on-accent);
+  background: var(--accent);
+  cursor: pointer;
+}
+#save:disabled { opacity: 0.45; cursor: default; }
+button:focus-visible, summary:focus-visible, a:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+
+#status { margin-top: 12px; color: var(--text); }
+.notice { margin-top: 16px; padding: 12px 16px; border: 1px solid var(--accent); border-radius: 6px; color: var(--text); }
+
+details { margin-top: 24px; color: var(--muted); }
+summary { cursor: pointer; }
+ul { margin: 8px 0 0; padding: 0; list-style: none; }
+ul li { display: flex; gap: 24px; justify-content: space-between; padding: 6px 0; border-top: 1px solid var(--line); }
+ul li span:first-child { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--text); }
+ul li span:last-child { flex: none; max-width: 55%; text-align: right; }
+
+ol { max-width: 65ch; margin: 16px 0; padding-left: 24px; }
+ol li { padding: 4px 0; }
+
+footer { margin-top: 40px; padding-top: 16px; border-top: 1px solid var(--line); font-size: 14px; color: var(--muted); }
