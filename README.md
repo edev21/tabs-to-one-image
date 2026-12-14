@@ -1,6 +1,6 @@
 # Tabs to One Image
 
-Takes the images open in the current Chrome window's tabs, puts them side by side (8 per row), and saves them as one PNG.
+Takes the images open in the current Chrome window's tabs, puts them side by side from the last tab to the first (8 per row), and saves them as one PNG.
 
 It has two parts:
 

@@ -111,7 +111,8 @@ function defaultFileName() {
 async function showPictures() {
   const pictures = [];
   const skipped = [];
-  for (const tab of received.sort((a, b) => a.position - b.position)) {
+  // Last tab first.
+  for (const tab of received.sort((a, b) => b.position - a.position)) {
     const img = tab.data && await loadImage(tab.data).catch(() => null);
     if (img) pictures.push({ img, title: tab.title, selected: tab.isOnlyPicture });
     else skipped.push({ title: tab.title, reason: REASONS[tab.reason] ?? 'Could not copy its picture' });
