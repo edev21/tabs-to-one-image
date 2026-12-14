@@ -44,7 +44,8 @@ async function sendPictures(port) {
 /** Returns { data, isOnlyPicture } for a tab with a picture, or { reason }. */
 async function readTab(tab) {
   const url = addressOf(tab);
-  if (!/^(https?|file|data|blob):/.test(url)) return { reason: 'not-web' };
+  const isBlank = url === 'about:blank'; // some sites open a blank tab and put the picture in it
+  if (!isBlank && !/^(https?|file|data|blob):/.test(url)) return { reason: 'not-web' };
   if (url.startsWith('file:') && !(await chrome.extension.isAllowedFileSchemeAccess())) return { reason: 'file-access' };
 
   let found;
@@ -52,12 +53,13 @@ async function readTab(tab) {
   let tooSlow = false;
   if (!tab.discarded) {
     try {
-      const [result] = await withTimeout(chrome.scripting.executeScript({
-        target: { tabId: tab.id },
+      const frames = await withTimeout(chrome.scripting.executeScript({
+        target: { tabId: tab.id, allFrames: isBlank },
         func: findPictureInPage,
+        args: [isBlank ? 1 : 200],
         injectImmediately: true,
       }));
-      found = result.result;
+      found = frames.map((frame) => frame.result).find(Boolean);
       couldLook = true;
     } catch (error) { // Chrome blocks some tabs; their address may still be an image
       tooSlow = error.message === 'timeout';
@@ -98,9 +100,10 @@ async function download(url) {
 
 /**
  * Runs inside a tab. Returns null if the tab has no picture, otherwise its { data },
- * or its { src } when the page does not let its picture be read.
+ * or its { src } when the page does not let its picture be read. On a web page, pictures
+ * shown smaller than minSize are ignored.
  */
-async function findPictureInPage() {
+async function findPictureInPage(minSize) {
   const isImageTab = document.contentType.startsWith('image/');
   let img, src, isOnlyPicture = true;
 
@@ -111,7 +114,7 @@ async function findPictureInPage() {
     // A normal web page: take the biggest picture on it, ignoring icons and logos.
     const big = [...document.images]
       .map((el) => ({ el, box: el.getBoundingClientRect() }))
-      .filter(({ el, box }) => el.naturalWidth && box.width >= 200 && box.height >= 200 && el.checkVisibility())
+      .filter(({ el, box }) => el.naturalWidth && box.width >= minSize && box.height >= minSize && el.checkVisibility())
       .sort((a, b) => b.box.width * b.box.height - a.box.width * a.box.height);
     if (!big.length) return null;
     img = big[0].el;

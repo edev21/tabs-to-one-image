@@ -4,7 +4,7 @@ const GAP = 10; // white space between images, in pixels
 // -------------------------------------------------------------------------
 
 // The oldest extension version (see extension/manifest.json) that works with this page.
-const NEEDED_EXTENSION = 1;
+const NEEDED_EXTENSION = 2;
 
 // Chrome cannot draw a picture bigger than this; larger ones are scaled down.
 const MAX_SIDE = 32000;

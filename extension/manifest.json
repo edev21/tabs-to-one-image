@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Tabs to One Image",
-  "version": "1",
+  "version": "2",
   "description": "Collects the images open in this window's tabs and hands them to the Tabs to One Image page, which saves them as one picture.",
   "minimum_chrome_version": "123",
   "permissions": ["tabs", "scripting"],
