@@ -124,11 +124,13 @@ async function showPictures() {
     $('hint').textContent = 'Open your pictures in this window, each in its own tab, then click the extension’s button again.';
     return;
   }
-  $('hint').textContent = 'Click a picture to leave it out or put it back.';
+  $('hint').textContent = 'Click a picture to leave it out or put it back. Drag it to change the order.';
   $('save').hidden = false;
   $('thumbs').style.setProperty('--images-per-row', IMAGES_PER_ROW);
 
-  const chosen = () => pictures.filter((p) => p.selected).map((p) => p.img);
+  // The order on the page is the order in the saved picture.
+  const pictureOf = new Map();
+  const chosen = () => [...$('thumbs').children].map((button) => pictureOf.get(button)).filter((p) => p.selected).map((p) => p.img);
   const refresh = () => {
     const images = chosen();
     $('heading').textContent = `${count(images.length, 'picture')} ready`;
@@ -139,15 +141,39 @@ async function showPictures() {
       : '';
   };
 
+  let dragged = null;
   for (const picture of pictures) {
     const button = document.createElement('button');
+    pictureOf.set(button, picture);
+    button.draggable = true;
     button.title = picture.title;
     button.setAttribute('aria-pressed', picture.selected);
     button.append(picture.img);
     picture.img.alt = picture.title || 'Picture';
+    picture.img.draggable = false; // drag the whole button, not the image inside it
     button.addEventListener('click', () => {
       picture.selected = !picture.selected;
       button.setAttribute('aria-pressed', picture.selected);
+      $('status').textContent = '';
+      refresh();
+    });
+    button.addEventListener('dragstart', (event) => {
+      dragged = button;
+      event.dataTransfer.effectAllowed = 'move';
+      event.dataTransfer.setData('text/plain', '');
+      button.classList.add('dragging');
+    });
+    // While dragging over another picture, move the dragged one to the side the pointer is on.
+    button.addEventListener('dragover', (event) => {
+      if (!dragged) return;
+      event.preventDefault();
+      if (dragged === button) return;
+      const box = button.getBoundingClientRect();
+      button[event.clientX > box.left + box.width / 2 ? 'after' : 'before'](dragged);
+    });
+    button.addEventListener('dragend', () => {
+      button.classList.remove('dragging');
+      dragged = null;
       $('status').textContent = '';
       refresh();
     });

@@ -20,7 +20,7 @@ To include image files from your own computer, also turn on **Allow access to fi
 
 ## Use it
 
-Open the pictures in tabs, click the extension's button, click any picture you want to leave out, then click **Save as one image**.
+Open the pictures in tabs, click the extension's button, click any picture you want to leave out, drag pictures to change their order, then click **Save as one image**.
 
 ## Change it
 
