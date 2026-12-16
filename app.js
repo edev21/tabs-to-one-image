@@ -163,14 +163,6 @@ async function showPictures() {
       event.dataTransfer.setData('text/plain', '');
       button.classList.add('dragging');
     });
-    // While dragging over another picture, move the dragged one to the side the pointer is on.
-    button.addEventListener('dragover', (event) => {
-      if (!dragged) return;
-      event.preventDefault();
-      if (dragged === button) return;
-      const box = button.getBoundingClientRect();
-      button[event.clientX > box.left + box.width / 2 ? 'after' : 'before'](dragged);
-    });
     button.addEventListener('dragend', () => {
       button.classList.remove('dragging');
       dragged = null;
@@ -180,6 +172,20 @@ async function showPictures() {
     $('thumbs').append(button);
   }
   refresh();
+
+  // While dragging anywhere on the page, put the picture in front of the first one the pointer
+  // is before (an earlier row, or the left half of a picture in the same row), or else at the end.
+  document.addEventListener('dragover', (event) => {
+    if (!dragged) return;
+    event.preventDefault();
+    const next = [...$('thumbs').children].find((button) => {
+      const box = button.getBoundingClientRect();
+      return event.clientY < box.top || (event.clientY <= box.bottom && event.clientX < box.left + box.width / 2);
+    });
+    if (next === dragged) return;
+    if (next) next.before(dragged);
+    else $('thumbs').append(dragged);
+  });
 
   $('save').addEventListener('click', async () => {
     const images = chosen();
