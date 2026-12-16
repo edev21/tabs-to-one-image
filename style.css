@@ -26,12 +26,33 @@ a { color: var(--accent); }
 b { color: var(--text); font-weight: 600; }
 
 #thumbs {
-  display: grid;
-  grid-template-columns: repeat(var(--images-per-row), 1fr);
+  display: flex;
+  flex-direction: column;
   gap: 8px;
   margin: 24px 0 16px;
 }
 #thumbs:empty { display: none; }
+
+.row {
+  display: grid;
+  grid-template-columns: repeat(var(--images-per-row), 1fr);
+  gap: 8px;
+}
+/* While dragging: a row that was emptied keeps its height, and the new-row box at the bottom. */
+.row:empty::before {
+  content: "";
+  aspect-ratio: 1;
+  border: 2px dashed var(--line);
+  border-radius: 6px;
+}
+.row.new:empty::before {
+  content: "Drop here to start a new row";
+  grid-column: 1 / -1;
+  aspect-ratio: auto;
+  padding: 16px;
+  text-align: center;
+  color: var(--muted);
+}
 
 #thumbs button {
   aspect-ratio: 1;

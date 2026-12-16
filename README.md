@@ -1,6 +1,6 @@
 # Tabs to One Image
 
-Takes the images open in the current Chrome window's tabs, puts them side by side from the last tab to the first (8 per row), and saves them as one PNG.
+Takes the images open in the current Chrome window's tabs, puts them side by side from the last tab to the first (8 per row to start with), and saves them as one PNG.
 
 It has two parts:
 
@@ -20,7 +20,7 @@ To include image files from your own computer, also turn on **Allow access to fi
 
 ## Use it
 
-Open the pictures in tabs, click the extension's button, click any picture you want to leave out, drag pictures to change their order, then click **Save as one image**.
+Open the pictures in tabs, click the extension's button, click any picture you want to leave out, drag pictures to change their order or move them to another row (drop one below the last row to start a new row), then click **Save as one image**.
 
 ## Change it
 

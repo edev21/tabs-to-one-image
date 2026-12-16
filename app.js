@@ -62,13 +62,12 @@ async function loadImage(data) {
   return img;
 }
 
-/** Works out where each image goes: left to right, new row every IMAGES_PER_ROW. */
-function layOut(images) {
+/** Works out where each image goes, given the rows as lists of images, each row from the left. */
+function layOut(rows) {
   const places = [];
   let width = 0;
   let y = 0;
-  for (let i = 0; i < images.length; i += IMAGES_PER_ROW) {
-    const row = images.slice(i, i + IMAGES_PER_ROW);
+  for (const row of rows) {
     let x = 0;
     for (const img of row) {
       places.push({ img, x, y });
@@ -82,8 +81,8 @@ function layOut(images) {
   return { places, width, height, scale };
 }
 
-async function buildPicture(images) {
-  const { places, width, height, scale } = layOut(images);
+async function buildPicture(rows) {
+  const { places, width, height, scale } = layOut(rows);
 
   const canvas = document.createElement('canvas');
   canvas.width = Math.max(1, Math.floor(width * scale));
@@ -124,25 +123,34 @@ async function showPictures() {
     $('hint').textContent = 'Open your pictures in this window, each in its own tab, then click the extension’s button again.';
     return;
   }
-  $('hint').textContent = 'Click a picture to leave it out or put it back. Drag it to change the order.';
+  $('hint').textContent = 'Click a picture to leave it out or put it back. Drag it to change the order or move it to another row.';
   $('save').hidden = false;
-  $('thumbs').style.setProperty('--images-per-row', IMAGES_PER_ROW);
 
-  // The order on the page is the order in the saved picture.
+  // The rows and order on the page are the rows and order in the saved picture.
   const pictureOf = new Map();
-  const chosen = () => [...$('thumbs').children].map((button) => pictureOf.get(button)).filter((p) => p.selected).map((p) => p.img);
+  const rowsOnPage = () => [...$('thumbs').querySelectorAll('.row')];
+  const newRow = () => Object.assign(document.createElement('div'), { className: 'row' });
+  const chosen = () => rowsOnPage()
+    .map((row) => [...row.children].map((button) => pictureOf.get(button)).filter((p) => p.selected).map((p) => p.img))
+    .filter((row) => row.length);
   const refresh = () => {
-    const images = chosen();
-    $('heading').textContent = `${count(images.length, 'picture')} ready`;
-    $('save').disabled = images.length === 0;
-    const scale = images.length ? layOut(images).scale : 1;
+    const rows = chosen();
+    const total = rows.flat().length;
+    // Every row gets the same number of columns, so all previews are the same size.
+    const longest = Math.max(...rowsOnPage().map((row) => row.childElementCount));
+    $('thumbs').style.setProperty('--images-per-row', Math.max(IMAGES_PER_ROW, longest));
+    $('heading').textContent = `${count(total, 'picture')} ready`;
+    $('save').disabled = total === 0;
+    const scale = total ? layOut(rows).scale : 1;
     $('size').textContent = scale < 1
       ? `Together these are too big for one image, so they will be saved at ${Math.round(scale * 100)}% of their size.`
       : '';
   };
 
   let dragged = null;
-  for (const picture of pictures) {
+  let row;
+  for (const [i, picture] of pictures.entries()) {
+    if (i % IMAGES_PER_ROW === 0) $('thumbs').append(row = newRow());
     const button = document.createElement('button');
     pictureOf.set(button, picture);
     button.draggable = true;
@@ -162,33 +170,44 @@ async function showPictures() {
       event.dataTransfer.effectAllowed = 'move';
       event.dataTransfer.setData('text/plain', '');
       button.classList.add('dragging');
+      // An empty row at the bottom to drop into. Added a moment later, as changing the page
+      // while a drag starts can cancel it.
+      setTimeout(() => { if (dragged) $('thumbs').append(Object.assign(newRow(), { className: 'row new' })); });
     });
     button.addEventListener('dragend', () => {
       button.classList.remove('dragging');
       dragged = null;
+      for (const row of rowsOnPage()) {
+        row.classList.remove('new');
+        if (!row.childElementCount) row.remove();
+      }
       $('status').textContent = '';
       refresh();
     });
-    $('thumbs').append(button);
+    row.append(button);
   }
   refresh();
 
-  // While dragging anywhere on the page, put the picture in front of the first one the pointer
-  // is before (an earlier row, or the left half of a picture in the same row), or else at the end.
+  // While dragging anywhere on the page: the row is the last one that starts above the pointer
+  // (the gap under a row belongs to it). In that row, the picture goes in front of the first one
+  // whose middle is right of the pointer, or else at the row's end. Rows left empty stay as
+  // empty spaces until the drag ends, so the rows below don't jump.
   document.addEventListener('dragover', (event) => {
     if (!dragged) return;
     event.preventDefault();
-    const next = [...$('thumbs').children].find((button) => {
+    const rows = rowsOnPage();
+    const row = rows.findLast((r) => r.getBoundingClientRect().top <= event.clientY) ?? rows[0];
+    const next = [...row.children].find((button) => {
       const box = button.getBoundingClientRect();
-      return event.clientY < box.top || (event.clientY <= box.bottom && event.clientX < box.left + box.width / 2);
+      return event.clientX < box.left + box.width / 2;
     });
-    if (next === dragged) return;
+    if (next === dragged || (!next && row.lastElementChild === dragged)) return;
     if (next) next.before(dragged);
-    else $('thumbs').append(dragged);
+    else row.append(dragged);
   });
 
   $('save').addEventListener('click', async () => {
-    const images = chosen();
+    const rows = chosen();
     $('save').disabled = true;
     $('status').textContent = 'Choose where to save it…';
     try {
@@ -199,9 +218,9 @@ async function showPictures() {
       });
       $('status').textContent = 'Saving…';
       const writer = await file.createWritable();
-      await writer.write(await buildPicture(images));
+      await writer.write(await buildPicture(rows));
       await writer.close();
-      $('status').textContent = `Saved ${count(images.length, 'picture')} as ${file.name}`;
+      $('status').textContent = `Saved ${count(rows.flat().length, 'picture')} as ${file.name}`;
     } catch (error) {
       $('status').textContent = error.name === 'AbortError' ? 'Not saved.' : `Something went wrong: ${error.message}`;
     }
